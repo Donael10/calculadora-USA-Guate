@@ -1,188 +1,232 @@
-<!DOCTYPE html>
-<html lang="es">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Calculadora de Importación | Cabrera Motors GT</title>
-  <style>
-    :root {
-      --bg: #f4f6f9;
-      --card: #ffffff;
-      --text: #111827;
-      --muted: #6b7280;
-      --border: #e5e7eb;
-      --primary: #111827;
-      --accent: #1d4ed8;
-      --accent-soft: #eff6ff;
-      --success: #065f46;
-    }
-    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-    body { margin: 0; background: var(--bg); color: var(--text); padding: 16px; }
-    .container { max-width: 680px; margin: 0 auto; }
-    header { text-align: center; margin-bottom: 18px; }
-    header h1 { margin: 0; font-size: 1.35rem; }
-    header p { margin: 4px 0 0; font-size: 0.85rem; color: var(--muted); }
-    .card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 18px;
-      margin-bottom: 14px;
-      box-shadow: 0 1px 3px rgba(0,0,0,0.04);
-    }
-    .card h2 {
-      margin: 0 0 14px;
-      font-size: 1rem;
-      border-bottom: 1px solid var(--border);
-      padding-bottom: 8px;
-    }
-    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-    @media (max-width: 520px) { .grid-2 { grid-template-columns: 1fr; } }
-    label { display: block; font-size: 0.8rem; font-weight: 600; margin-bottom: 5px; color: #374151; }
-    input, select {
-      width: 100%;
-      padding: 10px 12px;
-      border: 1px solid #d1d5db;
-      border-radius: 8px;
-      font-size: 1rem;
-      background: #fff;
-      color: var(--text);
-    }
-    input:focus, select:focus {
-      outline: none;
-      border-color: var(--accent);
-      box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.12);
-    }
-    .big-input { font-size: 1.35rem; font-weight: 700; }
-    .btn-group { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-bottom: 12px; }
-    @media (max-width: 480px) { .btn-group { grid-template-columns: 1fr; } }
-    .type-btn {
-      padding: 11px 8px;
-      border: 2px solid var(--border);
-      border-radius: 10px;
-      background: #fff;
-      cursor: pointer;
-      text-align: center;
-      font-weight: 600;
-      font-size: 0.88rem;
-    }
-    .type-btn span { display: block; font-size: 0.72rem; font-weight: 400; color: var(--muted); margin-top: 2px; }
-    .type-btn.active { border-color: var(--primary); background: var(--primary); color: #fff; }
-    .type-btn.active span { color: #d1d5db; }
-    .total-box {
-      background: var(--primary);
-      color: #fff;
-      border-radius: 12px;
-      padding: 20px;
-      text-align: center;
-      margin-bottom: 16px;
-    }
-    .total-box .label { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.06em; color: #9ca3af; }
-    .total-box .amount-gtq { font-size: 2.2rem; font-weight: 800; margin: 4px 0; }
-    .total-box .amount-usd { font-size: 0.95rem; color: #d1d5db; }
-    .row { display: flex; justify-content: space-between; padding: 7px 0; font-size: 0.9rem; border-bottom: 1px dashed var(--border); }
-    .row:last-child { border-bottom: none; }
-    .row.subtotal { font-weight: 700; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); margin-top: 4px; padding: 9px 0; }
-    .badge { display: inline-block; font-size: 0.72rem; padding: 2px 7px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-weight: 600; margin-left: 6px; }
-    details summary { cursor: pointer; font-size: 0.85rem; font-weight: 600; color: var(--accent); user-select: none; }
-    .fixed-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
-    .note { font-size: 0.75rem; color: var(--muted); margin-top: 6px; }
-  </style>
-</head>
-<body>
-  <div class="container">
-    <header>
-      <h1>Calculadora de Importación USA → GT</h1>
-      <p>Costo puesto en predio • Tipo de cambio margen Q8.00</p>
-    </header>
-
-    <div class="total-box">
-      <div class="label">Costo Total Puesto en Guatemala</div>
-      <div class="amount-gtq" id="resTotalGTQ">Q0.00</div>
-      <div class="amount-usd" id="resTotalUSD">Equivalente total: $0.00 USD</div>
-    </div>
-
-    <div class="card">
-      <h2>1. Subasta y Tipo de Vehículo</h2>
-      <label>Tipo de Vehículo (Flete + IPRIMA)</label>
-      <div class="btn-group">
-        <button type="button" class="type-btn active" id="btnSedan" onclick="setVehicleType('sedan')">
-          Sedán / Camioneta
-          <span>Flete $1,025 • IPRIMA 20%</span>
-        </button>
-        <button type="button" class="type-btn" id="btnPickup" onclick="setVehicleType('pickup')">
-          Pick-up
-          <span>Flete $1,100 • IPRIMA 5%</span>
-        </button>
-        <button type="button" class="type-btn" id="btnMoto" onclick="setVehicleType('moto')">
-          Moto
-          <span>Flete $500 • IPRIMA 5%</span>
-        </button>
+  <!DOCTYPE html>
+  <html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Calculadora de Importación IAAI | Cabrera Motors GT</title>
+    <style>
+      :root {
+        --bg: #f4f6f9;
+        --card: #ffffff;
+        --text: #111827;
+        --muted: #6b7280;
+        --border: #e5e7eb;
+        --primary: #111827;
+        --accent: #1d4ed8;
+        --accent-soft: #eff6ff;
+        --success: #065f46;
+      }
+      * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+      body { margin: 0; background: var(--bg); color: var(--text); padding: 16px; }
+      .container { max-width: 680px; margin: 0 auto; }
+      header { text-align: center; margin-bottom: 18px; }
+      header h1 { margin: 0; font-size: 1.35rem; }
+      header p { margin: 4px 0 0; font-size: 0.85rem; color: var(--muted); }
+      .card {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 18px;
+        margin-bottom: 14px;
+        box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+      }
+      .card h2 {
+        margin: 0 0 14px;
+        font-size: 1rem;
+        border-bottom: 1px solid var(--border);
+        padding-bottom: 8px;
+      }
+      .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+      @media (max-width: 520px) { .grid-2 { grid-template-columns: 1fr; } }
+      label { display: block; font-size: 0.8rem; font-weight: 600; margin-bottom: 5px; color: #374151; }
+      input {
+        width: 100%;
+        padding: 10px 12px;
+        border: 1px solid #d1d5db;
+        border-radius: 8px;
+        font-size: 1rem;
+        background: #fff;
+        color: var(--text);
+      }
+      input:focus {
+        outline: none;
+        border-color: var(--accent);
+        box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.12);
+      }
+      .big-input { font-size: 1.35rem; font-weight: 700; }
+      .btn-group { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+      @media (max-width: 480px) { .btn-group { grid-template-columns: 1fr; } }
+      .type-btn {
+        padding: 11px 8px;
+        border: 2px solid var(--border);
+        border-radius: 10px;
+        background: #fff;
+        cursor: pointer;
+        text-align: center;
+        font-weight: 600;
+        font-size: 0.88rem;
+      }
+      .type-btn span { display: block; font-size: 0.72rem; font-weight: 400; color: var(--muted); margin-top: 2px; }
+      .type-btn.active { border-color: var(--primary); background: var(--primary); color: #fff; }
+      .type-btn.active span { color: #d1d5db; }
+      .total-box {
+        background: var(--primary);
+        color: #fff;
+        border-radius: 12px;
+        padding: 20px;
+        text-align: center;
+        margin-bottom: 16px;
+      }
+      .total-box .label { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.06em; color: #9ca3af; }
+      .total-box .amount-gtq { font-size: 2.2rem; font-weight: 800; margin: 4px 0; }
+      .total-box .amount-usd { font-size: 0.95rem; color: #d1d5db; }
+      .row { display: flex; justify-content: space-between; padding: 7px 0; font-size: 0.9rem; border-bottom: 1px dashed var(--border); }
+      .row:last-child { border-bottom: none; }
+      .row.subtotal { font-weight: 700; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); margin-top: 4px; padding: 9px 0; }
+      .badge { display: inline-block; font-size: 0.72rem; padding: 2px 7px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-weight: 600; margin-left: 6px; }
+      details summary { cursor: pointer; font-size: 0.85rem; font-weight: 600; color: var(--accent); user-select: none; }
+      .fixed-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+      .note { font-size: 0.75rem; color: var(--muted); margin-top: 6px; }
+  
+      /* Buscador desplegable personalizado */
+      .search-wrapper { position: relative; }
+      .search-input-box { position: relative; display: flex; align-items: center; }
+      .search-input-box input { padding-right: 36px; font-weight: 600; }
+      .clear-btn {
+        position: absolute;
+        right: 10px;
+        background: #e5e7eb;
+        border: none;
+        border-radius: 50%;
+        width: 22px;
+        height: 22px;
+        font-size: 13px;
+        cursor: pointer;
+        color: #374151;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .dropdown-list {
+        position: absolute;
+        top: 100%;
+        left: 0;
+        right: 0;
+        background: #fff;
+        border: 1px solid #d1d5db;
+        border-top: none;
+        border-radius: 0 0 10px 10px;
+        max-height: 240px;
+        overflow-y: auto;
+        z-index: 1000;
+        box-shadow: 0 10px 20px rgba(0,0,0,0.12);
+        display: none;
+      }
+      .dropdown-list.open { display: block; }
+      .dropdown-item {
+        padding: 10px 12px;
+        border-bottom: 1px solid #f3f4f6;
+        cursor: pointer;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-size: 0.9rem;
+      }
+      .dropdown-item:hover { background: var(--accent-soft); }
+      .dropdown-item .yard-price { font-weight: 700; color: var(--accent); font-size: 0.85rem; white-space: nowrap; margin-left: 8px; }
+      .dropdown-item .yard-port { font-size: 0.72rem; color: var(--muted); display: block; }
+      .no-results { padding: 12px; text-align: center; color: var(--muted); font-size: 0.85rem; }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <header>
+        <h1>Calculadora IAAI • USA → GT</h1>
+        <p>Costo puesto en predio • Tipo de cambio margen Q8.00</p>
+      </header>
+  
+      <div class="total-box">
+        <div class="label">Costo Total Puesto en Guatemala</div>
+        <div class="amount-gtq" id="resTotalGTQ">Q0.00</div>
+        <div class="amount-usd" id="resTotalUSD">Equivalente total: $0.00 USD</div>
       </div>
-      <div class="grid-2">
-        <div>
-          <label for="bidInput">Monto ganado en subasta ($ USD)</label>
-          <input type="number" id="bidInput" class="big-input" value="1000" min="0" step="25" oninput="calculate()" />
+  
+      <div class="card">
+        <h2>1. Subasta IAAI y Tipo de Vehículo</h2>
+        <label>Tipo de Vehículo (Flete + IPRIMA)</label>
+        <div class="btn-group">
+          <button type="button" class="type-btn active" id="btnSedan" onclick="setVehicleType('sedan')">
+            Sedán / Camioneta
+            <span>Flete $1,025 • IPRIMA 20%</span>
+          </button>
+          <button type="button" class="type-btn" id="btnPickup" onclick="setVehicleType('pickup')">
+            Pick-up
+            <span>Flete $1,100 • IPRIMA 5%</span>
+          </button>
+          <button type="button" class="type-btn" id="btnMoto" onclick="setVehicleType('moto')">
+            Moto
+            <span>Flete $500 • IPRIMA 5%</span>
+          </button>
         </div>
-        <div>
-          <label for="oceanInput">Flete Marítimo ($ USD) <span class="badge">Editable</span></label>
-          <input type="number" id="oceanInput" value="1025" min="0" step="25" oninput="calculate()" />
-        </div>
-      </div>
-    </div>
-
-    <div class="card">
-      <h2>2. Grúa en EE. UU. (Port to Port)</h2>
-      <div class="grid-2">
-        <div>
-          <label for="portSelect">Puerto de Embarque</label>
-          <select id="portSelect" onchange="populateStates()"></select>
-        </div>
-        <div>
-          <label for="stateSelect">Estado</label>
-          <select id="stateSelect" onchange="populateYards()"></select>
-        </div>
-      </div>
-      <div style="margin-top: 12px;">
-        <label for="yardSelect">Subasta / Ciudad / Patio</label>
-        <select id="yardSelect" onchange="onYardChange()"></select>
-      </div>
-      <div class="grid-2" style="margin-top: 12px;">
-        <div>
-          <label for="towInput">Costo de Grúa ($ USD) <span class="badge">Editable</span></label>
-          <input type="number" id="towInput" value="80" min="0" step="5" oninput="calculate()" />
-        </div>
-        <div>
-          <label for="rateInput">Tipo de Cambio (Q por $1)</label>
-          <input type="number" id="rateInput" value="8.00" min="1" step="0.05" oninput="calculate()" />
+        <div class="grid-2">
+          <div>
+            <label for="bidInput">Monto ganado en IAAI ($ USD)</label>
+            <input type="number" id="bidInput" class="big-input" value="1000" min="0" step="25" oninput="calculate()" />
+          </div>
+          <div>
+            <label for="oceanInput">Flete Marítimo ($ USD) <span class="badge">Editable</span></label>
+            <input type="number" id="oceanInput" value="1025" min="0" step="25" oninput="calculate()" />
+          </div>
         </div>
       </div>
-    </div>
-
-    <div class="card">
-      <h2>3. Desglose de Costos</h2>
-      <div class="row"><span>Monto ganador subasta</span><span id="dBid">$0.00</span></div>
-      <div class="row"><span>Fee de subasta (según tabla)</span><span id="dFee">$0.00</span></div>
-      <div class="row subtotal"><span>Factura Subasta (Base impuestos SAT)</span><span id="dInvoice">$0.00</span></div>
-      <div class="row"><span>Grúa en EE. UU.</span><span id="dTow">$0.00</span></div>
-      <div class="row"><span>Flete marítimo (Naviera)</span><span id="dOcean">$0.00</span></div>
-      <div class="row subtotal"><span>Total Gastos en USA (USD → GTQ)</span><span id="dUsaTotal">$0.00 (Q0.00)</span></div>
-      <div class="row"><span>IVA (12% sobre factura subasta)</span><span id="dIva">Q0.00</span></div>
-      <div class="row"><span id="lblIprima">IPRIMA (20% sobre factura subasta)</span><span id="dIprima">Q0.00</span></div>
-      <div class="row"><span>Gastos fijos locales en Guatemala</span><span id="dLocalFixed">Q4,150.00</span></div>
-      <div class="row subtotal" style="font-size: 1.05rem; color: var(--success);">
-        <span>TOTAL PUESTO EN GUATEMALA</span>
-        <span id="dFinalGTQ">Q0.00</span>
+  
+      <div class="card">
+        <h2>2. Buscador de Sucursal IAAI</h2>
+        <div class="search-wrapper" id="searchWrapper">
+          <label for="yardSearch">Escribe la ciudad o estado (ej. Miami, Kansas, TX, FL...)</label>
+          <div class="search-input-box">
+            <input type="text" id="yardSearch" autocomplete="off" placeholder="Buscar sucursal IAAI..." value="Miami - SOUTHWEST RANCH (FL)" onfocus="openDropdown()" oninput="filterYards()" />
+            <button type="button" class="clear-btn" onclick="clearSearch()" title="Limpiar búsqueda">✕</button>
+          </div>
+          <div class="dropdown-list" id="dropdownList"></div>
+        </div>
+  
+        <div class="grid-2" style="margin-top: 12px;">
+          <div>
+            <label for="towInput">Grúa ($ USD) <span class="badge" id="autoPortBadge">Vía FLORIDA</span></label>
+            <input type="number" id="towInput" value="80" min="0" step="5" oninput="calculate()" />
+          </div>
+          <div>
+            <label for="rateInput">Tipo de Cambio (Q por $1)</label>
+            <input type="number" id="rateInput" value="8.00" min="1" step="0.05" oninput="calculate()" />
+          </div>
+        </div>
       </div>
-    </div>
-
-    <div class="card">
-      <details>
-        <summary>Editar Gastos Fijos en Guatemala (Total actual: Q4,150)</summary>
-        <div class="fixed-grid">
-          <div><label for="fPlacas">Placas (Q)</label><input type="number" id="fPlacas" value="350" oninput="calculate()" /></div>
-          <div><label for="fTramitador">Tramitador (Q)</label><input type="number" id="fTramitador" value="800" oninput="calculate()" /></div>
-          <div><label for="fPuerto">Puerto (Q)</label><input type="number" id="fPuerto" value="900" oninput="calculate()" /></div>
+  
+      <div class="card">
+        <h2>3. Desglose de Costos</h2>
+        <div class="row"><span>Monto ganador subasta IAAI</span><span id="dBid">$0.00</span></div>
+        <div class="row"><span>Fee de subasta (según tabla)</span><span id="dFee">$0.00</span></div>
+        <div class="row subtotal"><span>Factura Subasta (Base impuestos SAT)</span><span id="dInvoice">$0.00</span></div>
+        <div class="row"><span id="dTowLabel">Grúa en EE. UU. (Vía FLORIDA)</span><span id="dTow">$0.00</span></div>
+        <div class="row"><span>Flete marítimo (Naviera)</span><span id="dOcean">$0.00</span></div>
+        <div class="row subtotal"><span>Total Gastos en USA (USD → GTQ)</span><span id="dUsaTotal">$0.00 (Q0.00)</span></div>
+        <div class="row"><span>IVA (12% sobre factura subasta)</span><span id="dIva">Q0.00</span></div>
+        <div class="row"><span id="lblIprima">IPRIMA (20% sobre factura subasta)</span><span id="dIprima">Q0.00</span></div>
+        <div class="row"><span>Gastos fijos locales en Guatemala</span><span id="dLocalFixed">Q4,150.00</span></div>
+        <div class="row subtotal" style="font-size: 1.05rem; color: var(--success);">
+          <span>TOTAL PUESTO EN GUATEMALA</span>
+          <span id="dFinalGTQ">Q0.00</span>
+        </div>
+      </div>
+  
+      <div class="card">
+        <details>
+          <summary>Editar Gastos Fijos en Guatemala (Total actual: Q4,150)</summary>
+          <div class="fixed-grid">
+            <div><label for="fPlacas">Placas (Q)</label><input type="number" id="fPlacas" value="350" oninput="calculate()" /></div>
+            <div><label for="fTramitador">Tramitador (Q)</label><input type="number" id="fTramitador" value="800" oninput="calculate()" /></div>
+  <div><label for="fPuerto">Puerto (Q)</label><input type="number" id="fPuerto" value="900" oninput="calculate()" /></div>
           <div><label for="fGruaPuerto">Grúa Puerto → Guate (Q)</label><input type="number" id="fGruaPuerto" value="1000" oninput="calculate()" /></div>
           <div><label for="fDetallada">Detallada vehículo (Q)</label><input type="number" id="fDetallada" value="700" oninput="calculate()" /></div>
           <div><label for="fGruaPredio">Grúa Capital → Predio (Q)</label><input type="number" id="fGruaPredio" value="400" oninput="calculate()" /></div>
@@ -193,247 +237,259 @@
   </div>
 
   <script>
-    const FEE_TIERS = [
-      { max: 99.99, fee: 155 }, { max: 199.99, fee: 239 }, { max: 299.99, fee: 289 },
-      { max: 349.99, fee: 309 }, { max: 399.99, fee: 319 }, { max: 449.99, fee: 329 },
-      { max: 499.99, fee: 339 }, { max: 549.99, fee: 369 }, { max: 599.99, fee: 374 },
-      { max: 699.99, fee: 404 }, { max: 799.99, fee: 429 }, { max: 899.99, fee: 449 },
-      { max: 999.99, fee: 474 }, { max: 1199.99, fee: 544 }, { max: 1299.99, fee: 569 },
-      { max: 1399.99, fee: 589 }, { max: 1499.99, fee: 599 }, { max: 1599.99, fee: 619 },
-      { max: 1699.99, fee: 639 }, { max: 1799.99, fee: 649 }, { max: 1999.99, fee: 664 },
-      { max: 2399.99, fee: 709 }, { max: 2499.99, fee: 734 }, { max: 2999.99, fee: 759 },
-      { max: 3499.99, fee: 859 }, { max: Infinity, fee: 909 }
-    ];
-
-    const TOW_DATA = {
-      "FLORIDA": {
-        "FL - Florida": [
-          { name: "IAAI / Copart | Miami North / Southwest Ranch / Pembroke Pines", price: 80 },
-{ name: "Copart / Manheim | Miami Central / Fort Lauderdale Davie", price: 90 },
-{ name: "Copart | Miami South Homestead", price: 100 },
-{ name: "Copart | West Palm Beach", price: 125 },
-{ name: "IAAI / Manheim | West Palm Beach Jupiter", price: 145 },
-{ name: "IAAI / Copart / Manheim | Fort Pierce / Haynes City", price: 160 },
-{ name: "Copart | Clewiston Sublot", price: 165 },
-{ name: "IAAI | Fort Myers", price: 205 },
-{ name: "IAAI / Copart / Manheim | Orlando", price: 210 },
-{ name: "Copart | Ocala", price: 215 },
-{ name: "Copart / IAAI | Orlando North / Tampa Palmetto", price: 220 },
-{ name: "Copart / IAAI | Jacksonville / Clearwater / Punta Gorda / Tampa South", price: 225 },
-{ name: "Manheim / IAAI | Tampa / St. Pete / Mulberry", price: 230 },
-{ name: "Manheim / ADESA | Daytona Beach / Tampa", price: 260 },
-{ name: "Manheim | Lakeland", price: 275 },
-{ name: "Copart | Tallahassee Midway", price: 325 },
-{ name: "IAAI / Manheim | Pensacola", price: 380 }
-],
-"GA - Georgia": [
-{ name: "IAAI / Copart | Savannah", price: 335 },
-{ name: "IAAI / Copart | Atlanta South / Tifton", price: 360 },
-{ name: "IAAI / Copart | Atlanta East / Macon", price: 365 },
-{ name: "IAAI / Copart | Atlanta North / West", price: 370 },
-{ name: "Manheim / Copart | Atlanta / Gainesville / Cartersville", price: 375 },
-{ name: "Copart | Fairburn", price: 385 },
-{ name: "Copart / Manheim | Augusta / Metro Atlanta", price: 400 }
-],
-"SC / NC - Carolinas": [
-{ name: "IAAI | SC - Lexington", price: 325 },
-{ name: "Copart | SC - Columbia / North Charleston", price: 335 },
-{ name: "Copart | SC - Spartanburg", price: 375 },
-{ name: "IAAI / Copart | NC - Raleigh", price: 385 },
-{ name: "IAAI / Copart | NC - Charlotte / Concord / Greensboro", price: 400 },
-{ name: "Manheim / Copart | NC - Knightdale / Lumberton / Mebane", price: 425 },
-{ name: "IAAI / Manheim | NC - High Point / Statesville", price: 475 },
-{ name: "IAAI | NC - Asheville / Wilmington", price: 510 }
-],
-"AL / MS / TN / IN / KY": [
-{ name: "Copart / IAAI | AL - Montgomery / Dothan / Mobile", price: 475 },
-{ name: "IAAI / Copart | AL - Birmingham / Huntsville", price: 500 },
-{ name: "IAAI / Copart | MS - Jackson / Gulf Coast", price: 515 },
-{ name: "IAAI / Copart | TN - Memphis / Nashville / Knoxville", price: 510 },
-{ name: "IAAI | TN - Chattanooga", price: 575 },
-{ name: "IAAI / Copart | IN - Indianapolis / Crothersville", price: 675 },
-{ name: "Copart / IAAI | KY - Lexington / Louisville / Walton", price: 675 }
-],
-"Otros Estados (Vía Florida)": [
-{ name: "KS - Kansas City", price: 660 },
-{ name: "AR - Fayetteville / IL - St. Louis / MO - Springfield", price: 675 },
-{ name: "KS - Wichita / OK - Oklahoma City / Tulsa", price: 725 },
-{ name: "AR - Little Rock / MO - Kansas City", price: 750 },
-{ name: "AZ - Phoenix / Tucson / CO - Denver", price: 975 }
-]
-},
-"TEXAS": {
-"TX - Texas": [
-{ name: "Copart / IAAI | Houston / Houston North", price: 125 },
-{ name: "Copart | Houston East", price: 130 },
-{ name: "IAAI | Houston South Rosharon", price: 160 },
-{ name: "Copart / IAAI | Austin / San Antonio / Longview / Lufkin", price: 225 },
-{ name: "Copart | Ft. Worth Haslet", price: 230 },
-{ name: "Copart / IAAI | Dallas / Dallas South / Corpus Christi", price: 250 },
-{ name: "IAAI / Copart | Fort Worth North / Waco", price: 270 },
-{ name: "Copart / IAAI | Abilene", price: 325 },
-{ name: "Copart / IAAI | El Paso", price: 400 },
-{ name: "Copart / IAAI | Amarillo / Lubbock / Permian Basin", price: 425 },
-{ name: "TX - McAllen (Ingresar monto manual)", price: 0 }
-],
-"LA - Louisiana": [
-{ name: "IAAI | Lafayette", price: 260 },
-{ name: "IAAI / Copart | Shreveport", price: 275 },
-{ name: "IAAI / Copart | Baton Rouge / New Orleans", price: 325 },
-{ name: "IAAI | New Orleans East", price: 375 }
-],
-"AR / OK / KS / NM / CO / AZ": [
-{ name: "Copart / IAAI | AR - Little Rock", price: 400 },
-{ name: "Copart / IAAI | OK - Oklahoma City / Tulsa", price: 430 },
-{ name: "IAAI / Copart | AR - Fayetteville", price: 475 },
-{ name: "Copart / IAAI | KS - Wichita", price: 500 },
-{ name: "Copart / IAAI | KS - Kansas City", price: 550 },
-{ name: "Copart / IAAI | NM - Albuquerque", price: 570 },
-{ name: "Copart / IAAI | CO - Denver / Colorado Springs", price: 670 },
-{ name: "Copart / IAAI | AZ - Phoenix", price: 750 },
-{ name: "Copart / IAAI | AZ - Tucson", price: 825 }
-]
-},
-"DELAWARE": {
-"DE - Delaware": [
-{ name: "IAAI | New Castle", price: 85 },
-{ name: "Copart | Seaford", price: 200 }
-],
-"PA - Pennsylvania": [
-{ name: "IAAI | Bridgeport / Philadelphia Conshohocken", price: 115 },
-{ name: "Copart | Philadelphia / East Sublots", price: 150 },
-{ name: "Copart / Manheim | York Haven / Harrisburg / Keystone", price: 170 },
-{ name: "Copart / IAAI | Scranton", price: 190 },
-{ name: "Manheim | Philadelphia Hatfield", price: 230 },
-{ name: "Manheim | Manheim", price: 280 },
-{ name: "IAAI / Copart / Manheim | Altoona / Pittsburgh", price: 350 },
-{ name: "IAAI | Erie", price: 500 }
-],
-"NJ / MD / NY / VA": [
-{ name: "IAAI / Copart | NJ - Turnersville / Glassboro", price: 135 },
-{ name: "Copart / IAAI | NJ - Trenton / Avenel / MD - Elkton", price: 170 },
-{ name: "IAAI / Copart | MD - Baltimore / Washington DC", price: 185 },
-{ name: "Manheim | MD - Baltimore-Washington Elkridge", price: 225 },
-{ name: "Copart / Manheim | VA - Richmond / NY - Newburgh", price: 255 },
-{ name: "Copart / IAAI | NY - Long Island / Albany", price: 300 },
-{ name: "Manheim | NY - Staten Island", price: 325 },
-{ name: "Copart / IAAI | NY - Syracuse / Rochester", price: 410 },
-{ name: "IAAI | NY - Buffalo", price: 575 }
-],
-"IL / OH / MI / WI / MN / Nueva Inglaterra": [
-{ name: "IAAI / Copart | CT - Hartford / Middletown", price: 275 },
-{ name: "IAAI / Copart | RI - Providence / MA - Boston", price: 380 },
-{ name: "Manheim / IAAI / Copart | IL - Chicago", price: 610 },
-{ name: "Manheim / IAAI / Copart | OH - Cincinnati / Akron / Cleveland", price: 650 },
-{ name: "Copart / IAAI | OH - Columbus / Grove City", price: 725 },
-{ name: "Copart / IAAI | MI - Flint / Lansing / Detroit", price: 850 },
-{ name: "Copart / IAAI | MN - Minneapolis", price: 950 }
-]
-}
-};
-let currentType = 'sedan';
-function setVehicleType(type) {
-currentType = type;
-document.getElementById('btnSedan').classList.toggle('active', type === 'sedan');
-document.getElementById('btnPickup').classList.toggle('active', type === 'pickup');
-document.getElementById('btnMoto').classList.toggle('active', type === 'moto');
-const oceanPrices = { sedan: 1025, pickup: 1100, moto: 500 };
-document.getElementById('oceanInput').value = oceanPrices[type];
-calculate();
-}
-function getAuctionFee(bid) {
-if (bid <= 0) return 0;
-for (let i = 0; i < FEE_TIERS.length; i++) {
-if (bid <= FEE_TIERS[i].max) return FEE_TIERS[i].fee;
-}
-return 909;
-}
-function initPorts() {
-const portSel = document.getElementById('portSelect');
-portSel.innerHTML = '';
-Object.keys(TOW_DATA).forEach(function(port) {
-const opt = document.createElement('option');
-opt.value = port;
-opt.textContent = port;
-portSel.appendChild(opt);
-});
-populateStates();
-}
-function populateStates() {
-const port = document.getElementById('portSelect').value;
-const stateSel = document.getElementById('stateSelect');
-stateSel.innerHTML = '';
-Object.keys(TOW_DATA[port]).forEach(function(state) {
-const opt = document.createElement('option');
-opt.value = state;
-opt.textContent = state;
-stateSel.appendChild(opt);
-});
-populateYards();
-}
-function populateYards() {
-const port = document.getElementById('portSelect').value;
-const state = document.getElementById('stateSelect').value;
-const yardSel = document.getElementById('yardSelect');
-yardSel.innerHTML = '';
-TOW_DATA[port][state].forEach(function(yard) {
-const opt = document.createElement('option');
-opt.value = yard.price;
-opt.textContent = yard.name + ' ($' + yard.price + ')';
-yardSel.appendChild(opt);
-});
-onYardChange();
-}
-function onYardChange() {
-const price = parseFloat(document.getElementById('yardSelect').value) || 0;
-document.getElementById('towInput').value = price;
-calculate();
-}
-function fmtUSD(num) {
-return '$' + num.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-}
-function fmtGTQ(num) {
-return 'Q' + num.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-}
-function calculate() {
-const bid = parseFloat(document.getElementById('bidInput').value) || 0;
-const fee = getAuctionFee(bid);
-const auctionInvoice = bid + fee;
-const tow = parseFloat(document.getElementById('towInput').value) || 0;
-const ocean = parseFloat(document.getElementById('oceanInput').value) || 0;
-const rate = parseFloat(document.getElementById('rateInput').value) || 8.00;
-const usaTotalUSD = auctionInvoice + tow + ocean;
-const usaTotalGTQ = usaTotalUSD * rate;
-const iprimaRate = currentType === 'sedan' ? 0.20 : 0.05;
-const ivaUSD = auctionInvoice * 0.12;
-const iprimaUSD = auctionInvoice * iprimaRate;
-const ivaGTQ = ivaUSD * rate;
-const iprimaGTQ = iprimaUSD * rate;
-const fPlacas = parseFloat(document.getElementById('fPlacas').value) || 0;
-const fTramitador = parseFloat(document.getElementById('fTramitador').value) || 0;
-const fPuerto = parseFloat(document.getElementById('fPuerto').value) || 0;
-const fGruaPuerto = parseFloat(document.getElementById('fGruaPuerto').value) || 0;
-const fDetallada = parseFloat(document.getElementById('fDetallada').value) || 0;
-const fGruaPredio = parseFloat(document.getElementById('fGruaPredio').value) || 0;
-const localFixedGTQ = fPlacas + fTramitador + fPuerto + fGruaPuerto + fDetallada + fGruaPredio;
-const finalGTQ = usaTotalGTQ + ivaGTQ + iprimaGTQ + localFixedGTQ;
-const finalUSD = rate > 0 ? (finalGTQ / rate) : 0;
-document.getElementById('resTotalGTQ').textContent = fmtGTQ(finalGTQ);
-document.getElementById('resTotalUSD').textContent = 'Equivalente total: ' + fmtUSD(finalUSD) + ' USD';
-document.getElementById('dBid').textContent = fmtUSD(bid);
-document.getElementById('dFee').textContent = fmtUSD(fee);
-document.getElementById('dInvoice').textContent = fmtUSD(auctionInvoice);
-document.getElementById('dTow').textContent = fmtUSD(tow);
-document.getElementById('dOcean').textContent = fmtUSD(ocean);
-document.getElementById('dUsaTotal').textContent = fmtUSD(usaTotalUSD) + ' (' + fmtGTQ(usaTotalGTQ) + ')';
-document.getElementById('dIva').textContent = fmtGTQ(ivaGTQ) + ' (' + fmtUSD(ivaUSD) + ')';
-document.getElementById('lblIprima').textContent = 'IPRIMA (' + (currentType === 'sedan' ? '20%' : '5%') + ' sobre factura subasta)';
-document.getElementById('dIprima').textContent = fmtGTQ(iprimaGTQ) + ' (' + fmtUSD(iprimaUSD) + ')';
-document.getElementById('dLocalFixed').textContent = fmtGTQ(localFixedGTQ);
-document.getElementById('dFinalGTQ').textContent = fmtGTQ(finalGTQ);
-}
-initPorts();
- </script>
+  const FEE_TIERS = [
+  [99.99, 155], [199.99, 239], [299.99, 289], [349.99, 309],
+  [399.99, 319], [449.99, 329], [499.99, 339], [549.99, 369],
+  [599.99, 374], [699.99, 404], [799.99, 429], [899.99, 449],
+  [999.99, 474], [1199.99, 544], [1299.99, 569], [1399.99, 589],
+  [1499.99, 599], [1599.99, 619], [1699.99, 639], [1799.99, 649],
+  [1999.99, 664], [2399.99, 709], [2499.99, 734], [2999.99, 759],
+  [3499.99, 859], [999999, 909]
+  ];
+  const IAAI_LIST = [
+  ["Abilene (TX)", 325, "TEXAS"],
+  ["Akron / Cleveland (OH)", 650, "DELAWARE"],
+  ["Albany - SCHENECTADY (NY)", 300, "DELAWARE"],
+  ["Albuquerque (NM)", 570, "TEXAS"],
+  ["Altoona (PA)", 330, "DELAWARE"],
+  ["Amarillo (TX)", 420, "TEXAS"],
+  ["Appleton / Portage (WI)", 795, "DELAWARE"],
+  ["Asheville - FLETCHER (NC)", 500, "FLORIDA"],
+  ["Ashland (KY)", 775, "FLORIDA"],
+  ["Atlanta / Atlanta East (GA)", 365, "FLORIDA"],
+  ["Atlanta North - ACWORTH (GA)", 370, "FLORIDA"],
+  ["Atlanta South - LAKE CITY (GA)", 360, "FLORIDA"],
+  ["Austin (TX)", 225, "TEXAS"],
+  ["Avenel / Central New Jersey (NJ)", 170, "DELAWARE"],
+  ["Baltimore / Metro DC / Washington DC (MD)", 185, "DELAWARE"],
+  ["Baton Rouge - LIVINGSTON (LA)", 320, "TEXAS"],
+  ["Birmingham (AL)", 500, "FLORIDA"],
+  ["Boston - SHIRLEY (MA)", 480, "DELAWARE"],
+  ["Boston Sublot / Templeton (MA)", 525, "DELAWARE"],
+  ["Bowling Green (KY)", 725, "FLORIDA"],
+  ["Bridgeport (PA)", 110, "DELAWARE"],
+  ["Buckhannon / Shady Spring (WV)", 575, "DELAWARE"],
+  ["Buffalo (NY)", 575, "DELAWARE"],
+  ["Burlington (VT)", 725, "DELAWARE"],
+  ["Charleston - RAVENEL (SC)", 350, "FLORIDA"],
+  ["Charlotte / Concord (NC)", 400, "FLORIDA"],
+  ["Chattanooga (TN)", 575, "FLORIDA"],
+  ["Chicago - North / South / West / Lincoln (IL)", 610, "DELAWARE"],
+  ["Cincinnati (OH)", 625, "DELAWARE"],
+  ["Clearwater (FL)", 225, "FLORIDA"],
+  ["Colorado Springs (CO)", 670, "TEXAS"],
+  ["Columbus / Grove City (OH)", 725, "DELAWARE"],
+  ["Corpus Christi (TX)", 250, "TEXAS"],
+  ["Crothersville (IN)", 675, "FLORIDA"],
+  ["Culpeper (VA)", 280, "DELAWARE"],
+  ["Dallas / Dallas South (TX)", 250, "TEXAS"],
+  ["Dayton (OH)", 675, "DELAWARE"],
+  ["Denver (CO)", 645, "TEXAS"],
+  ["Denver East (CO)", 695, "TEXAS"],
+  ["Detroit (MI)", 850, "DELAWARE"],
+  ["Dothan - HEADLAND (AL)", 475, "FLORIDA"],
+  ["Dundalk (MD)", 195, "DELAWARE"],
+  ["El Paso (TX)", 400, "TEXAS"],
+  ["Elkton (MD)", 160, "DELAWARE"],
+  ["Erie - GARLAND (PA)", 500, "DELAWARE"],
+  ["Fayetteville (AR)", 475, "TEXAS"],
+  ["Flint / Ionia / Lansing (MI)", 760, "DELAWARE"],
+  ["Fort Myers - NORTH FORT MYERS (FL)", 205, "FLORIDA"],
+  ["Fort Pierce (FL)", 160, "FLORIDA"],
+  ["Fort Wayne (IN)", 865, "FLORIDA"],
+  ["Fort Worth North (TX)", 270, "TEXAS"],
+  ["Grand Rapids (MI)", 925, "DELAWARE"],
+  ["Greensboro (NC)", 400, "FLORIDA"],
+  ["Greenville - SIMPSONVILLE (SC)", 385, "FLORIDA"],
+  ["Grenada / Gulf Coast (MS)", 515, "FLORIDA"],
+  ["Hartford / Middletown (CT)", 275, "DELAWARE"],
+  ["High Point (NC)", 475, "FLORIDA"],
+  ["Houston / Houston North (TX)", 125, "TEXAS"],
+  ["Houston South - ROSHARON (TX)", 160, "TEXAS"],
+  ["Huntsville (AL)", 500, "FLORIDA"],
+  ["Indianapolis (IN)", 675, "FLORIDA"],
+  ["Jackson - BYRAM (MS)", 500, "FLORIDA"],
+  ["Jacksonville (FL)", 225, "FLORIDA"],
+  ["Kansas City (KS)", 550, "TEXAS"],
+  ["Kansas City (MO)", 750, "FLORIDA"],
+  ["Knoxville (TN)", 510, "FLORIDA"],
+  ["Lafayette (LA)", 260, "TEXAS"],
+  ["Lexington (KY)", 675, "FLORIDA"],
+  ["Lexington (SC)", 325, "FLORIDA"],
+  ["Little Rock (AR)", 400, "TEXAS"],
+  ["Long Island - MEDFORD (NY)", 295, "DELAWARE"],
+  ["Longview / Lufkin (TX)", 225, "TEXAS"],
+  ["Louisville / Walton (KY)", 675, "FLORIDA"],
+  ["Lubbock / Permian Basin (TX)", 425, "TEXAS"],
+  ["Macon (GA)", 365, "FLORIDA"],
+  ["Manalapan - ENGLISHTOWN (NJ)", 180, "DELAWARE"],
+  ["Manchester (NH)", 470, "DELAWARE"],
+  ["McAllen - A cotizar manual (TX)", 0, "TEXAS"],
+  ["Memphis (TN)", 500, "FLORIDA"],
+  ["Miami - SOUTHWEST RANCH (FL)", 80, "FLORIDA"],
+  ["Miami-North - PEMBROKE PINES (FL)", 80, "FLORIDA"],
+  ["Milwaukee (WI)", 775, "DELAWARE"],
+  ["Minneapolis / St. Paul (MN)", 950, "DELAWARE"],
+  ["Mobile South (AL)", 500, "FLORIDA"],
+  ["Monticello (NY)", 330, "DELAWARE"],
+  ["Nashville (TN)", 500, "FLORIDA"],
+  ["New Castle (DE)", 85, "DELAWARE"],
+  ["New Orleans (LA)", 325, "TEXAS"],
+  ["New Orleans East (LA)", 375, "TEXAS"],
+  ["Newburgh (NY)", 255, "DELAWARE"],
+  ["Northern Virginia - FREDERICKSBURG (VA)", 270, "DELAWARE"],
+  ["Oklahoma City / Tulsa (OK)", 430, "TEXAS"],
+  ["Omaha (NE)", 785, "TEXAS"],
+  ["Orlando / Boggy Sublot (FL)", 210, "FLORIDA"],
+  ["Orlando-North - SANFORD (FL)", 220, "FLORIDA"],
+  ["Pensacola - MILTON (FL)", 375, "FLORIDA"],
+  ["Philadelphia - CONSHOHOCKEN (PA)", 115, "DELAWARE"],
+  ["Phoenix (AZ)", 750, "TEXAS"],
+  ["Pittsburgh (PA)", 350, "DELAWARE"],
+  ["Port Murray (NJ)", 275, "DELAWARE"],
+  ["Portland (ME)", 600, "DELAWARE"],
+  ["Providence (RI)", 350, "DELAWARE"],
+  ["Pulaski / Roanoke (VA)", 500, "DELAWARE"],
+  ["Raleigh - CLAYTON (NC)", 385, "FLORIDA"],
+  ["Richmond - ASHLAND (VA)", 275, "DELAWARE"],
+  ["Rochester (NY)", 410, "DELAWARE"],
+  ["San Antonio (TX)", 225, "TEXAS"],
+  ["Savannah - RINCON (GA)", 335, "FLORIDA"],
+  ["Sayreville (NJ)", 250, "DELAWARE"],
+  ["Scranton (PA)", 190, "DELAWARE"],
+  ["Shreveport (LA)", 275, "TEXAS"],
+  ["South Bend (IN)", 875, "FLORIDA"],
+  ["Southern New Jersey - TURNERSVILLE (NJ)", 130, "DELAWARE"],
+  ["Springfield (MO)", 675, "FLORIDA"],
+  ["St. Louis - GRANITE CITY (IL)", 650, "TEXAS"],
+  ["Staten Island (NY)", 350, "DELAWARE"],
+  ["Suffolk (VA)", 450, "DELAWARE"],
+  ["Syracuse (NY)", 360, "DELAWARE"],
+  ["Tampa - PALMETTO (FL)", 220, "FLORIDA"],
+  ["Tampa North - HUDSON (FL)", 230, "FLORIDA"],
+  ["Tampa Sublot (FL)", 235, "FLORIDA"],
+  ["Taunton (MA)", 375, "DELAWARE"],
+  ["Tidewater - YORKTOWN (VA)", 350, "DELAWARE"],
+  ["Tifton (GA)", 360, "FLORIDA"],
+  ["Tucson (AZ)", 825, "TEXAS"],
+  ["West Palm Beach - JUPITER (FL)", 145, "FLORIDA"],
+  ["Wichita (KS)", 500, "TEXAS"],
+  ["Wilmington - CASTLE HAYNE (NC)", 510, "FLORIDA"],
+  ["York Springs (PA)", 175, "DELAWARE"]
+  ];
+  let currentType = 'sedan';
+  let currentPort = 'FLORIDA';
+  function setVehicleType(type) {
+  currentType = type;
+  document.getElementById('btnSedan').classList.toggle('active', type === 'sedan');
+  document.getElementById('btnPickup').classList.toggle('active', type === 'pickup');
+  document.getElementById('btnMoto').classList.toggle('active', type === 'moto');
+  const oceanPrices = { sedan: 1025, pickup: 1100, moto: 500 };
+  document.getElementById('oceanInput').value = oceanPrices[type];
+  calculate();
+  }
+  function getAuctionFee(bid) {
+  if (bid <= 0) return 0;
+  for (let i = 0; i < FEE_TIERS.length; i++) {
+  if (bid <= FEE_TIERS[i][0]) return FEE_TIERS[i][1];
+  }
+  return 909;
+  }
+function renderDropdown(items) {
+    const list = document.getElementById('dropdownList');
+    list.innerHTML = '';
+    if (items.length === 0) {
+      list.innerHTML = '<div class="no-results">No se encontraron sucursales con ese nombre</div>';
+      return;
+    }
+    items.forEach(function(item) {
+      const div = document.createElement('div');
+      div.className = 'dropdown-item';
+      div.innerHTML = '<div><strong>' + item[0] + '</strong><span class="yard-port">Puerto: ' + item[2] + '</span></div>' +
+                      '<span class="yard-price">$' + item[1] + '</span>';
+      div.onclick = function() {
+        selectYard(item);
+      };
+      list.appendChild(div);
+    });
+  }
+  function openDropdown() {
+  filterYards();
+  document.getElementById('dropdownList').classList.add('open');
+  }
+  function clearSearch() {
+  const input = document.getElementById('yardSearch');
+  input.value = '';
+  input.focus();
+  openDropdown();
+  }
+  function filterYards() {
+  const query = document.getElementById('yardSearch').value.toLowerCase().trim();
+  const filtered = IAAI_LIST.filter(function(item) {
+  return item[0].toLowerCase().includes(query) || item[2].toLowerCase().includes(query);
+  });
+  renderDropdown(filtered);
+  document.getElementById('dropdownList').classList.add('open');
+  }
+  function selectYard(item) {
+  document.getElementById('yardSearch').value = item[0];
+  currentPort = item[2];
+  document.getElementById('towInput').value = item[1];
+  document.getElementById('autoPortBadge').textContent = 'Vía ' + currentPort;
+  document.getElementById('dTowLabel').textContent = 'Grúa en EE. UU. (Vía ' + currentPort + ')';
+  document.getElementById('dropdownList').classList.remove('open');
+  calculate();
+  }
+  document.addEventListener('click', function(e) {
+  const wrapper = document.getElementById('searchWrapper');
+  if (!wrapper.contains(e.target)) {
+  document.getElementById('dropdownList').classList.remove('open');
+  }
+  });
+  function fmtUSD(num) {
+  return '$' + num.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+  function fmtGTQ(num) {
+  return 'Q' + num.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+  function calculate() {
+  const bid = parseFloat(document.getElementById('bidInput').value) || 0;
+  const fee = getAuctionFee(bid);
+  const auctionInvoice = bid + fee;
+  const tow = parseFloat(document.getElementById('towInput').value) || 0;
+  const ocean = parseFloat(document.getElementById('oceanInput').value) || 0;
+  const rate = parseFloat(document.getElementById('rateInput').value) || 8.00;
+  const usaTotalUSD = auctionInvoice + tow + ocean;
+  const usaTotalGTQ = usaTotalUSD * rate;
+  const iprimaRate = currentType === 'sedan' ? 0.20 : 0.05;
+  const ivaUSD = auctionInvoice * 0.12;
+  const iprimaUSD = auctionInvoice * iprimaRate;
+  const ivaGTQ = ivaUSD * rate;
+  const iprimaGTQ = iprimaUSD * rate;
+  const fPlacas = parseFloat(document.getElementById('fPlacas').value) || 0;
+  const fTramitador = parseFloat(document.getElementById('fTramitador').value) || 0;
+  const fPuerto = parseFloat(document.getElementById('fPuerto').value) || 0;
+  const fGruaPuerto = parseFloat(document.getElementById('fGruaPuerto').value) || 0;
+  const fDetallada = parseFloat(document.getElementById('fDetallada').value) || 0;
+  const fGruaPredio = parseFloat(document.getElementById('fGruaPredio').value) || 0;
+  const localFixedGTQ = fPlacas + fTramitador + fPuerto + fGruaPuerto + fDetallada + fGruaPredio;
+  const finalGTQ = usaTotalGTQ + ivaGTQ + iprimaGTQ + localFixedGTQ;
+  const finalUSD = rate > 0 ? (finalGTQ / rate) : 0;
+  document.getElementById('resTotalGTQ').textContent = fmtGTQ(finalGTQ);
+  document.getElementById('resTotalUSD').textContent = 'Equivalente total: ' + fmtUSD(finalUSD) + ' USD';
+  document.getElementById('dBid').textContent = fmtUSD(bid);
+  document.getElementById('dFee').textContent = fmtUSD(fee);
+  document.getElementById('dInvoice').textContent = fmtUSD(auctionInvoice);
+  document.getElementById('dTow').textContent = fmtUSD(tow);
+  document.getElementById('dOcean').textContent = fmtUSD(ocean);
+  document.getElementById('dUsaTotal').textContent = fmtUSD(usaTotalUSD) + ' (' + fmtGTQ(usaTotalGTQ) + ')';
+  document.getElementById('dIva').textContent = fmtGTQ(ivaGTQ) + ' (' + fmtUSD(ivaUSD) + ')';
+  document.getElementById('lblIprima').textContent = 'IPRIMA (' + (currentType === 'sedan' ? '20%' : '5%') + ' sobre factura subasta)';
+  document.getElementById('dIprima').textContent = fmtGTQ(iprimaGTQ) + ' (' + fmtUSD(iprimaUSD) + ')';
+  document.getElementById('dLocalFixed').textContent = fmtGTQ(localFixedGTQ);
+  document.getElementById('dFinalGTQ').textContent = fmtGTQ(finalGTQ);
+  }
+  calculate();
+  </script>
 </body>
-</html>
-    
+</html>  
